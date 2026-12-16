@@ -1,0 +1,6 @@
+﻿customer_id,customer_name,email,order_id,product_name
+101,Abel Bekele,abel@example.com,1001,Samsung 29
+101,Abel Bekele,abel@example.com,1002,Wireless Mouse
+102,Hana Tadesse,hana@example.com,1003,HP Laptop
+102,Hana Tadesse,hana@example.com,1004,USB-C Hub
+103,Mekdes Alemu,mekdes@example.com,1005,Keyboard

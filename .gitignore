@@ -1,0 +1,51 @@
+
+# IntelliJ IDEA
+.idea/
+*.iml
+**/.idea/
+*.iws
+*.ipr
+
+# Maven build output
+**/target/
+build/
+**/build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# Maven Wrapper
+.mvn/wrapper/maven-wrapper.jar
+
+# Environment variables and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Allow example environment templates
+!.env.example
+!**/.env.example
+
+# Logs and operating system files
+*.log
+.DS_Store
+Thumbs.db
+
+# VS Code
+.vscode/
+
+# Eclipse / Spring Tool Suite
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache
+.apt_generated
+
+# NetBeans
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
