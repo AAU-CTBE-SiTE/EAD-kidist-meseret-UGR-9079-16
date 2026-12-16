@@ -1,160 +1,317 @@
-# Campus Microservices — Enterprise Application Development
+# AI-Powered Microservices Platform
 
-This project contains six Spring Boot services:
+A Spring Boot microservices project for managing customers and orders, with service discovery, centralized configuration, API Gateway routing, and AI-powered question answering.
 
-| Service | Port | Purpose |
+## 1. Project Overview
+
+This project demonstrates a distributed microservices architecture in which different services handle separate responsibilities.
+
+The platform allows users to:
+- Retrieve customer information.
+- Retrieve orders and customer-specific order details.
+- Route requests through a central API Gateway.
+- Discover services dynamically using Netflix Eureka.
+- Manage service configurations centrally using Spring Cloud Config Server.
+- Ask natural-language questions about customer and order data using an AI-powered Q&A service.
+
+The AI service uses database records and a CSV dataset to provide answers about customer and order information.
+
+## 2. Architecture
+
+The project contains six main services:
+
+| Service | Port | Responsibility |
 |---|---:|---|
-| Eureka Server | 8761 | Service registry |
-| Config Server | 8888 | Reads `.properties` configuration from the separate Git repository in `config-repo/` |
-| Customer Service | 8080 | Customer REST API and customer-order lookup |
-| Order Service | 8081 | Order REST API |
-| AI Q&A Service | 8084 | Answers order questions using real MySQL rows and local Ollama |
-| API Gateway | 8085 | Single entry point; routes to services through Eureka |
+| Config Server | 8888 | Provides centralized configuration |
+| Eureka Server | 8761 | Service discovery and registration |
+| API Gateway | 8085 | Routes incoming API requests |
+| Customer Service | 8080 | Manages customer information |
+| Order Service | 8081 | Manages order information |
+| AI Q&A Service | 8084 | Answers natural-language questions |
 
-## Technology versions
+### Architecture Flow
 
-- Java 17 or newer
-- Spring Boot 4.1.3
-- Spring Cloud 2025.1.5 (compatible with Spring Boot 4.0.x)
-- Spring AI 2.0.3
-- MySQL 8.x
-- Ollama (local model runtime)
+1. The Config Server provides configuration properties to the services.
+2. Eureka Server maintains the registry of available services.
+3. Customer, Order, and AI Q&A services register with Eureka.
+4. The API Gateway discovers services through Eureka.
+5. Clients send requests through the API Gateway.
+6. The AI Q&A service uses MySQL data and the CSV dataset to build context for AI-generated answers.
 
-The services use Spring Boot's managed dependency versions. Do not add individual versions for Spring Framework, Jackson, Logback, or Tomcat unless a verified compatibility reason requires it.
+## 3. Technologies Used
 
-## 1. Prepare MySQL
+- Java
+- Spring Boot
+- Spring Cloud
+- Spring Cloud Config Server
+- Netflix Eureka
+- Spring Cloud Gateway (WebFlux)
+- Spring Data JPA
+- Hibernate
+- MySQL
+- Spring AI
+- Groq API
+- Maven
+- REST APIs
+- CSV dataset
 
-1. Start the MySQL80 service.
-2. Open MySQL Workbench.
-3. Open `database/sample-data.sql` and execute it. This creates `orderdb` and inserts sample rows with customer IDs 101–103 and order IDs 1001–1005. `INSERT IGNORE` prevents duplicate IDs if you run the script again.
-4. Set environment variables for each Spring Boot run configuration:
-   - `DB_USERNAME=root` (or your MySQL username)
-   - `DB_PASSWORD=your_actual_mysql_password`
+## 4. Project Structure
 
-Do not commit your real password. The old password file was intentionally removed from this project. Since it was included in the ZIP you shared, change that MySQL password before using this project.
-
-## 2. Prepare Ollama
-
-Install and start Ollama, then run this command in PowerShell:
-
-```powershell
-ollama pull llama3.2:3b
+```text
+Campus-Microservices/
+│
+├── ai-qa-service/
+├── api-gateway/
+├── config-server/
+├── config-repo/
+├── customer-service/
+├── order-service/
+├── eureka-server/
+│
+├── database/
+│   └── sample-data.sql
+│
+├── dataset/
+│   └── orders_dataset.csv
+│
+├── .mvn/
+├── mvnw
+├── mvnw.cmd
+├── pom.xml
+├── README.md
+└── .gitignore
 ```
 
-Keep Ollama running. The AI service uses `http://localhost:11434` by default. You can override `OLLAMA_BASE_URL` and `OLLAMA_MODEL` in its Run Configuration.
+## 5. Configuration Management
 
-## 3. Import the project in IntelliJ
+The project uses Spring Cloud Config Server with `.properties` configuration files.
 
-1. Extract the ZIP to a folder.
-2. Open the extracted root folder (the folder containing this `pom.xml`) in IntelliJ IDEA.
-3. If prompted, choose **Open as Project** and allow Maven to import all modules.
-4. Set Project SDK to Java 17 or newer.
-5. Wait for Maven indexing and dependency downloads to finish.
+The configuration repository is:
 
-Import the root `pom.xml` as a Maven project and allow IntelliJ to resolve dependencies before running the applications. The Maven wrapper is included. A full package build could not be completed in the preparation environment because Maven Central could not be reached; verify the Maven import/build in IntelliJ on your computer. Running the complete system also requires your local MySQL and Ollama installations.
+```text
+config-repo/
+├── application.properties
+├── customer-service.properties
+├── order-service.properties
+├── ai-qa-service.properties
+└── api-gateway.properties
+```
 
-## 4. Start services in this order
+The Config Server runs on:
 
-Keep each application running in its own Run window. Start these one at a time:
+```text
+http://localhost:8888
+```
 
-1. `EurekaServerApplication` — open `http://localhost:8761`.
-2. `ConfigServerApplication` — its working directory must be the `config-server` folder so `file:../config-repo` resolves correctly. Test `http://localhost:8888/customer-service/default` and confirm it returns customer-service properties.
-3. `CustomerServiceApplication` — set `DB_USERNAME` and `DB_PASSWORD` in its Run Configuration.
-4. `OrderServiceApplication` — set the same database environment variables.
-5. `AiQaServiceApplication` — set database variables and ensure Ollama is running.
-6. `ApiGatewayApplication`.
+Example configuration endpoint:
 
-If you run Config Server from a different working directory, update `spring.cloud.config.server.git.uri` in `config-server/src/main/resources/application.properties` to the correct local path. The `config-repo` folder is a separate Git repository with its own initial commit.
+```text
+http://localhost:8888/customer-service/default
+```
 
-After the services start, refresh the Eureka dashboard. You should see CUSTOMER-SERVICE, ORDER-SERVICE, AI-QA-SERVICE, and API-GATEWAY registered. Config Server is not a Eureka client in this setup.
+Sensitive values such as database passwords and API keys are supplied through environment variables instead of being stored directly in the configuration files.
 
-## 5. Test the APIs
+## 6. Database and Dataset
 
-Use Postman or PowerShell. The gateway is the entry point for application APIs.
+The project uses MySQL for customer and order information.
 
-### Get customers
+Database name:
+
+```text
+orderdb
+```
+
+Sample database initialization script:
+
+```text
+database/sample-data.sql
+```
+
+The AI Q&A service also uses a CSV dataset:
+
+```text
+dataset/orders_dataset.csv
+```
+
+The database and dataset provide information that the AI service uses when answering questions.
+
+The MySQL database is the authoritative source for current database records and order counts.
+
+## 7. AI-Powered Question Answering
+
+The AI Q&A service uses Spring AI and the Groq API to generate natural-language answers.
+
+It combines information retrieved from:
+- MySQL customer and order records.
+- The CSV orders dataset.
+
+Example questions:
+
+```text
+How many orders does customer 101 have?
+```
+
+```text
+What products did customer 101 order?
+```
+
+The service prepares relevant data as context before sending the question to the AI model.
+
+**Note:** This implementation uses Groq as the AI provider, not a locally hosted Ollama model.
+
+## 8. API Endpoints
+
+Requests are sent through the API Gateway at:
+
+```text
+http://localhost:8085
+```
+
+### Customer Service
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/customers` | Retrieve all customers |
+| GET | `/api/customers/{id}/orders` | Retrieve orders for a customer |
+
+Example:
 
 ```http
 GET http://localhost:8085/api/customers
 ```
 
-### Get orders
+```http
+GET http://localhost:8085/api/customers/101/orders
+```
+
+### Order Service
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/orders` | Retrieve all orders |
+
+Example:
 
 ```http
 GET http://localhost:8085/api/orders
 ```
 
-### Get orders for customer 101
+### AI Q&A Service
 
-```http
-GET http://localhost:8085/api/orders/customer/101
-```
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/ai/ask` | Ask a question about customer and order data |
 
-### Get a customer's orders through Customer Service
-
-```http
-GET http://localhost:8085/api/customers/101/orders
-```
-
-Customer Service resolves `order-service` through Eureka; it does not use a hard-coded `localhost:8081` URL.
-
-### Ask the AI a database question
+Example request:
 
 ```http
 POST http://localhost:8085/api/ai/ask
 Content-Type: application/json
+```
 
+Request body:
+
+```json
 {
-  "question": "How many orders does customer 101 have, and what did they order?"
+  "question": "How many orders does customer 101 have?"
 }
 ```
 
-Other example questions:
+## 9. Running the Project
 
-- `Who orders what?`
-- `What did customer 102 order?`
-- `How many orders are in the database?`
+### Prerequisites
 
-The AI service first queries MySQL using fixed, read-only SQL. It then gives those actual rows to Ollama as context. The model is instructed not to invent missing records. Ollama is a local language model, not the source of order facts.
+Make sure the following are installed:
 
-## 6. Centralized configuration and Git
+- Java
+- Maven (or use the included Maven Wrapper)
+- MySQL Server
+- A Groq API key
 
-The `config-repo/` directory is a separate Git repository. It contains:
+### Step 1: Prepare the Database
 
-- `application.properties` — shared Eureka settings
-- `customer-service.properties`
-- `order-service.properties`
-- `api-gateway.properties`
-- `ai-qa-service.properties`
+1. Start MySQL Server.
+2. Create the `orderdb` database or execute the provided SQL initialization script.
+3. Configure your database username and password through environment variables.
 
-These configuration files are committed on the repository's `main` branch so Config Server can read them.
+### Step 2: Configure Environment Variables
 
-Config Server reads those files through its Git backend. To connect this local config repository to GitHub, create an empty private repository and run these commands from `config-repo/`:
+Set the following variables before starting the relevant services:
 
-```powershell
-git remote add origin https://github.com/YOUR-ACCOUNT/YOUR-CONFIG-REPO.git
-git push -u origin main
+```text
+DB_USERNAME=your_mysql_username
+DB_PASSWORD=your_mysql_password
+GROQ_API_KEY=your_groq_api_key
 ```
 
-Then update `spring.cloud.config.server.git.uri` to that HTTPS repository URL and restart Config Server. Never put Git passwords or tokens in configuration files.
+Do not commit real passwords or API keys to GitHub.
 
-## 7. Git commits
+The example environment files are provided as templates.
 
-The main application repository is on the existing branch `lab10_ai_microservices_eureka`. After reviewing and testing the project, commit the completed work from the root folder:
+### Step 3: Start the Services
 
-```powershell
-git add -A
-git commit -m "Complete gateway config and AI microservices"
-git push
+Start the services in this order:
+
+1. Config Server
+2. Eureka Server
+3. Customer Service
+4. Order Service
+5. AI Q&A Service
+6. API Gateway
+
+Wait for each service to finish starting before proceeding to the next one.
+
+### Step 4: Verify Service Registration
+
+Open the Eureka dashboard:
+
+```text
+http://localhost:8761
 ```
 
-The `config-repo` repository is separate and must be pushed separately if you create a remote for it.
+The registered services should include:
 
-## Notes and troubleshooting
+- CUSTOMER-SERVICE
+- ORDER-SERVICE
+- AI-QA-SERVICE
+- API-GATEWAY
 
-- `DB_PASSWORD` must be present in the Run Configuration for Customer Service, Order Service, and AI Q&A Service.
-- Start Config Server before any service that imports configuration from it.
-- Start Eureka Server before registering services.
-- Start Ollama and pull `llama3.2:3b` before testing `/api/ai/ask`.
-- If a port is already in use, stop the older application instance before starting the new one.
-- Security scanners can report transitive dependencies. This project uses Spring's compatible BOMs instead of manually forcing individual transitive library versions. Re-run the scanner after Maven has resolved the new dependency tree.
+### Step 5: Test the APIs
+
+Use Postman or PowerShell to send requests through:
+
+```text
+http://localhost:8085
+```
+
+For example:
+
+```http
+GET http://localhost:8085/api/customers
+```
+
+```http
+GET http://localhost:8085/api/orders
+```
+
+```http
+POST http://localhost:8085/api/ai/ask
+```
+
+## 10. Key Features
+
+- Independent microservices.
+- Centralized configuration management.
+- Dynamic service discovery with Eureka.
+- API Gateway routing.
+- MySQL database integration.
+- CSV dataset integration.
+- AI-powered natural-language question answering.
+- Environment-based secret management.
+
+---
+
+**Project:** AI-Powered Microservices Platform  
+**Architecture:** Spring Boot Microservices  
+**AI Provider:** Groq API  
+**Database:** MySQL
