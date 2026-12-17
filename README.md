@@ -1,10 +1,10 @@
-# Spring Boot Microservices
+# Spring Microservices with Actuator and Spring Boot Admin
 
 ## Project Overview
 
-This project demonstrates communication between two independent Spring Boot microservices: Customer Service and Order Service.
+This project demonstrates a Spring Boot microservices architecture with application monitoring using Spring Boot Actuator and Spring Boot Admin.
 
-Customer Service manages customer information, while Order Service manages customer orders. The two services communicate through HTTP using Spring's RestClient.
+It contains two microservices and one Admin Server that monitors their health and status.
 
 ## Project Structure
 
@@ -12,8 +12,13 @@ Customer Service manages customer information, while Order Service manages custo
 spring-microservices-lab/
 │
 ├── customer-service/
+│   └── Customer Service (Port 8080)
 │
 ├── order-service/
+│   └── Order Service (Port 8081)
+│
+├── admin-server/
+│   └── Spring Boot Admin (Port 8888)
 │
 └── README.md
 ```
@@ -22,56 +27,84 @@ spring-microservices-lab/
 
 - Java 17
 - Spring Boot 3.5.7
-- Spring Web
 - Spring Data JPA
-- Hibernate
+- Spring Boot Actuator
+- Spring Boot Admin 3.5.5
 - H2 Database
 - MySQL
-- RestClient
-- Postman
 - Maven
 
-## Microservices
+## Services
 
 ### 1. Customer Service
 
-- Port: `8080`
-- Database: H2 in-memory database
-- Manages customer information.
-- Communicates with Order Service to retrieve customer orders.
+- Runs on port `8080`.
+- Uses an H2 in-memory database.
+- Provides customer-related functionality.
+- Exposes monitoring information through Spring Boot Actuator.
 
 ### 2. Order Service
 
-- Port: `8081`
-- Database: MySQL (`orderdb`)
-- Manages customer orders.
-- Retrieves orders using customer ID.
+- Runs on port `8081`.
+- Uses MySQL.
+- Provides order-related functionality.
+- Exposes monitoring information through Spring Boot Actuator.
 
-## API Endpoints
+### 3. Admin Server
 
-### Customer Service — Port 8080
+- Runs on port `8888`.
+- Uses Spring Boot Admin Server.
+- Monitors Customer Service and Order Service.
+- Displays application status, health information, metrics, and other monitoring details.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/customers` | Get all customers |
-| POST | `/customers` | Create a customer |
-| GET | `/customers/{id}` | Get a customer by ID |
-| GET | `/customers/{id}/orders` | Get a customer's orders |
+## Monitoring
 
-### Order Service — Port 8081
+Open the Spring Boot Admin dashboard:
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/orders` | Get all orders |
-| POST | `/orders` | Create an order |
-| GET | `/orders/{id}` | Get an order by ID |
-| GET | `/orders/customer/{customerId}` | Get orders by customer ID |
+http://localhost:8888
 
-## Database Configuration
+The following Actuator endpoints are exposed by the microservices:
 
-- Customer Service uses an H2 in-memory database.
-- Order Service uses a MySQL database named `orderdb`.
-- The MySQL password is configured through the `DB_PASSWORD` environment variable.
+- `/actuator/health`
+- `/actuator/info`
+- `/actuator/metrics`
+- `/actuator/beans`
+- `/actuator/loggers`
 
-Both microservices must be running for customer-order communication to work.
+## Configuration
 
+The Order Service uses MySQL.
+
+Set your database password using the `DB_PASSWORD` environment variable.
+
+Do not commit database passwords or other sensitive information to GitHub.
+
+## How to Run the Project
+
+Start the applications in this order:
+
+1. Start `AdminServerApplication` on port `8888`.
+2. Start `CustomerServiceApplication` on port `8080`.
+3. Start `OrderServiceApplication` on port `8081`.
+
+Make sure MySQL is running before starting Order Service.
+
+## Verify the Dashboard
+
+After all three applications have started, visit:
+
+http://localhost:8888
+
+The dashboard should display:
+
+- Customer Service — UP
+- Order Service — UP
+
+## Learning Objectives
+
+- Build Spring Boot microservices.
+- Configure Spring Boot Actuator.
+- Expose application monitoring endpoints.
+- Integrate Spring Boot Admin Client.
+- Monitor multiple microservices from a central dashboard.
+- Configure and work with different databases.
